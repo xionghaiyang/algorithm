@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * @Author xionghaiyang
  * @Date 2024-08-16 08:41
- * @Description https://leetcode.cn/problems/minimum-sum-of-values-by-dividing-array/
+ * @Description https://leetcode.cn/problems/minimum-sum-of-values-by-dividing-array
  * 3117. 划分数组得到最小的值之和
  * 给你两个数组 nums 和 andValues，长度分别为 n 和 m。
  * 数组的 值 等于该数组的 最后一个 元素。
@@ -22,42 +22,29 @@ import java.util.Map;
  */
 public class Solution {
 
-    private static final int INF = (1 << 20) - 1;
-    private Map<Integer, Integer>[] map;
-
     public int minimumValueSum(int[] nums, int[] andValues) {
-        int n = nums.length;
-        int m = andValues.length;
-        map = new HashMap[m * n];
-        for (int i = 0; i < m * n; i++) {
-            map[i] = new HashMap<>();
-        }
-        int res = dfs(0, 0, INF, nums, andValues);
-        return res < INF ? res : -1;
+        int res = process(nums, andValues, new HashMap<>(), 0, 0, -1);
+        return res < Integer.MAX_VALUE / 2 ? res : -1;
     }
 
-    private int dfs(int i, int j, int cur, int[] nums, int[] andValues) {
-        int n = nums.length;
-        int m = andValues.length;
-        int key = i * m + j;
-        if (i == n && j == m) {
-            return 0;
+    private int process(int[] nums, int[] andValues, Map<Long, Integer> map, int i, int j, int and) {
+        int n = nums.length, m = andValues.length;
+        if (n - i < m - j) {
+            return Integer.MAX_VALUE / 2;
         }
-        if (i == n || j == m) {
-            return INF;
+        if (j == m) {
+            return i == n ? 0 : Integer.MAX_VALUE / 2;
         }
-        if (map[key].containsKey(cur)) {
-            return map[key].get(cur);
+        and &= nums[i];
+        long mask = (long) i << 36 | (long) j << 32 | and;
+        if (map.containsKey(mask)) {
+            return map.get(mask);
         }
-        cur &= nums[i];
-        if ((cur & andValues[j]) < andValues[j]) {
-            return INF;
+        int res = process(nums, andValues, map, i + 1, j, and);
+        if (and == andValues[j]) {
+            res = Math.min(res, process(nums, andValues, map, i + 1, j + 1, -1) + nums[i]);
         }
-        int res = dfs(i + 1, j, cur, nums, andValues);
-        if (cur == andValues[j]) {
-            res = Math.min(res, dfs(i + 1, j + 1, INF, nums, andValues) + nums[i]);
-        }
-        map[key].put(cur, res);
+        map.put(mask, res);
         return res;
     }
 
