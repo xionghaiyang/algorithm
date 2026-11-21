@@ -1,4 +1,4 @@
-package com.sean.leetcode.LeetCode3331;
+package com.sean.leetcode.LeetCode3321;
 
 import java.util.HashMap;
 import java.util.Map;
