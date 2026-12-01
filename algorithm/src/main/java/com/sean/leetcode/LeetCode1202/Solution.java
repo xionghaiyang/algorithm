@@ -76,8 +76,7 @@ public class Solution {
         }
         StringBuilder res = new StringBuilder();
         for (int i = 0; i < n; i++) {
-            PriorityQueue<Character> heap = map.get(unionFind.find(i));
-            res.append(heap.poll());
+            res.append(map.get(unionFind.find(i)).poll());
         }
         return res.toString();
     }
