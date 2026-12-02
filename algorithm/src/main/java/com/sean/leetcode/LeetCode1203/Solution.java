@@ -27,79 +27,79 @@ import java.util.*;
 public class Solution {
 
     public int[] sortItems(int n, int m, int[] group, List<List<Integer>> beforeItems) {
-        List<List<Integer>> groupItem = new ArrayList<>();
-        List<List<Integer>> groupGraph = new ArrayList<>();
-        List<Integer> items = new ArrayList<>();
-        for (int i = 0; i < n + m; i++) {
-            groupItem.add(new ArrayList<>());
-            groupGraph.add(new ArrayList<>());
-            items.add(i);
-        }
-        List<List<Integer>> itemGraph = new ArrayList<>();
+        List<Integer>[] groupItems = new ArrayList[m + n];
+        Arrays.setAll(groupItems, e -> new ArrayList<>());
         for (int i = 0; i < n; i++) {
-            itemGraph.add(new ArrayList<>());
-        }
-        int[] groupDegree = new int[n + m];
-        int[] itemDegree = new int[n];
-        for (int i = 0, j = m; i < n; i++) {
-            if (group[i] == -1) {
-                group[i] = j++;
+            int g = group[i];
+            if (g == -1) {
+                g = group[i] = m++;
             }
-            groupItem.get(group[i]).add(i);
+            groupItems[g].add(i);
         }
-        for (int i = 0; i < n; i++) {
-            int curGroupId = group[i];
-            for (int item : beforeItems.get(i)) {
-                int beforeGroupId = group[item];
-                if (beforeGroupId == curGroupId) {
-                    itemDegree[i]++;
-                    itemGraph.get(item).add(i);
+        List<Integer>[] groupG = new ArrayList[m];
+        Arrays.setAll(groupG, e -> new ArrayList());
+        int[] groupInDeg = new int[m];
+        List<Integer>[] itemG = new ArrayList[n];
+        Arrays.setAll(itemG, e -> new ArrayList<>());
+        int[] itemInDeg = new int[n];
+        for (int x = 0; x < n; x++) {
+            int gx = group[x];
+            for (int y : beforeItems.get(x)) {
+                int gy = group[y];
+                if (gx != gy) {
+                    groupG[gy].add(gx);
+                    groupInDeg[gx]++;
                 } else {
-                    groupDegree[curGroupId]++;
-                    groupGraph.get(beforeGroupId).add(curGroupId);
+                    itemG[y].add(x);
+                    itemInDeg[x]++;
                 }
             }
         }
-        List<Integer> groupTopSort = topSort(groupDegree, groupGraph, items);
-        if (groupTopSort.size() == 0) {
+        List<Integer> groupIds = new ArrayList<>();
+        for (int i = 0; i < m; i++) {
+            groupIds.add(i);
+        }
+        int[] groupOrder = topSort(groupG, groupInDeg, groupIds);
+        if (groupOrder == null) {
             return new int[0];
         }
         int[] res = new int[n];
-        int index = 0;
-        for (int curGroupId : groupTopSort) {
-            int size = groupItem.get(curGroupId).size();
-            if (size == 0) {
-                continue;
-            }
-            List<Integer> itemTopSort = topSort(itemDegree, itemGraph, groupItem.get(curGroupId));
-            if (itemTopSort.size() == 0) {
+        int size = 0;
+        for (int i : groupOrder) {
+            int[] itemOrder = topSort(itemG, itemInDeg, groupItems[i]);
+            if (itemOrder == null) {
                 return new int[0];
             }
-            for (int item : itemTopSort) {
-                res[index++] = item;
+            for (int j : itemOrder) {
+                res[size++] = j;
             }
         }
         return res;
     }
 
-    private List<Integer> topSort(int[] degree, List<List<Integer>> graph, List<Integer> items) {
+    private int[] topSort(List<Integer>[] g, int[] inDeg, List<Integer> subNodes) {
         Queue<Integer> queue = new LinkedList<>();
-        for (int item : items) {
-            if (degree[item] == 0) {
-                queue.offer(item);
+        for (int x : subNodes) {
+            if (inDeg[x] == 0) {
+                queue.offer(x);
             }
         }
-        List<Integer> res = new ArrayList<>();
+        int[] res = new int[subNodes.size()];
+        int size = 0;
         while (!queue.isEmpty()) {
-            int u = queue.poll();
-            res.add(u);
-            for (int v : graph.get(u)) {
-                if (--degree[v] == 0) {
-                    queue.offer(v);
+            int x = queue.poll();
+            res[size++] = x;
+            for (int y : g[x]) {
+                inDeg[y]--;
+                if (inDeg[y] == 0) {
+                    queue.offer(y);
                 }
             }
         }
-        return res.size() == items.size() ? res : new ArrayList<>();
+        if (size < subNodes.size()) {
+            return null;
+        }
+        return res;
     }
 
 }
